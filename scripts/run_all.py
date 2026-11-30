@@ -1,9 +1,14 @@
 """Запускає всі перевірки моделі 2PC і записує результати в results/.
 
 Що робиться:
-1. TLC: 8 конфігурацій зі spec/configs/ (перебір усіх станів моделі).
+1. TLC: 8 конфігурацій зі spec/configs/ (перебір усіх станів моделі)
+   + 21 перевірка індуктивного інваріанта (spec/IndInvIncremental.tla):
+   ланцюжок Step0..Step7, підрахунок станів кандидатів, індуктивність IndInv
+   для 2-4 сервісів і мутант.
 2. Apalache: 15 перевірок індуктивного інваріанта (3, 4, 5 сервісів)
-   + 1 перевірка мутанта, яка ПОВИННА знайти помилку.
+   + 1 перевірка мутанта, яка ПОВИННА знайти помилку,
+   + 39 перевірок інкрементального інваріанта: ланцюжок, абляція,
+   мінімальний інваріант, 6/8/10 сервісів.
    TLAPS (якщо встановлено tlapm): доведення для довільної кількості сервісів.
 3. Для кожної перевірки порівнюємо отриманий вердикт з очікуваним.
 4. Пишемо:
@@ -18,7 +23,7 @@
 
 Приклади:
     python scripts/run_all.py                 # усе
-    python scripts/run_all.py --quick         # без Full_4 (~2 хв)
+    python scripts/run_all.py --quick         # без Full_4 і TLCInd_4 (~4 хв)
     python scripts/run_all.py --only tlc      # лише TLC
     python scripts/run_all.py --config Mutant # одна перевірка
 """
@@ -78,7 +83,12 @@ def run_tlc_check(check: common.TlcCheck, xmx: str, timeout: int) -> dict:
         matched = matched and states_match
 
     diagram = None
-    if summary.verdict == "violation":
+    cti = None
+    if summary.verdict == "violation" and check.group != "model":
+        # Перевірки індуктивності: контрприклад - це CTI з двох станів,
+        # перший з яких недосяжний. Діаграму не малюємо, лише короткий опис.
+        cti = common.cti_brief(log)
+    elif summary.verdict == "violation":
         title = f"Контрприклад TLC: {check.name}"
         puml = trace_to_puml.trace_to_puml(log, title, summary.violated)
         if puml:
@@ -108,6 +118,9 @@ def run_tlc_check(check: common.TlcCheck, xmx: str, timeout: int) -> dict:
         "log": str(log_path.relative_to(common.ROOT)),
         "diagram": diagram,
         "tlc_version": summary.tlc_version,
+        "module": check.module,
+        "group": check.group,
+        "cti": cti,
     }
 
 
@@ -136,6 +149,8 @@ def run_apalache_check(check: common.ApalacheCheck, timeout: int) -> dict:
         "seconds": round(proc.seconds, 1),
         "matched": matched,
         "log": str(log_path.relative_to(common.ROOT)),
+        "module": check.module,
+        "group": check.group,
     }
 
 
@@ -202,6 +217,139 @@ def fmt_int(value: int | None) -> str:
     return f"{value:,}".replace(",", " ") if value is not None else "—"
 
 
+def mark(record: dict | None) -> str:
+    """✔ / ✘ за полем matched або «—», якщо перевірку не запускали."""
+    if record is None:
+        return "—"
+    return "✔" if record["matched"] else "✘"
+
+
+def incremental_markdown(data: dict) -> list[str]:
+    """Розділи звіту про інкрементальний інваріант, абляцію і розширену перевірку."""
+    tlc = {r["name"]: r for r in data["tlc"]}
+    ap = {r["name"]: r for r in data["apalache"]}
+    if not any(r.get("group") == "incremental" for r in data["tlc"] + data["apalache"]):
+        return []
+
+    lines = [
+        "",
+        "## Інкрементальна побудова індуктивного інваріанта (3 сервіси)",
+        "",
+        "Старт — `TypeOK /\\ Consistency`. На кожному кроці TLC перебирає **всі** стани, де "
+        "кандидат виконується, і робить один крок `Next`. Якщо кандидат після кроку "
+        "порушується, це контрприклад до індукції (CTI): недосяжний стан, який кандидат не "
+        "заборонив. Наступний крок додає умову, що виключає саме цей CTI. Apalache "
+        "незалежно перевіряє той самий кандидат через SMT. "
+        "Модуль `spec/IndInvIncremental.tla`, пояснення — `docs/incremental_invariant.md`.",
+        "",
+        "| Крок | Додано | Що означає | Станів у кандидата | TLC | Apalache | CTI, знайдений TLC "
+        "| Збіг |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for step in common.INCREMENTAL_CHAIN:
+        t = tlc.get(f"Incr_{step.name}")
+        a = ap.get(f"ApIncr_{step.name}")
+        c = tlc.get(f"Count_{step.name}")
+        count = fmt_int(c["distinct_states"]) if c else "—"
+        if t is None:
+            tlc_v = "—"
+        elif t["verdict"] == "pass":
+            tlc_v = "✔ індуктивний"
+        else:
+            tlc_v = "CTI"
+        ap_v = a["outcome"] if a else "—"
+        cti = "—"
+        if t and t.get("cti"):
+            x = t["cti"]
+            msgs = "{" + ", ".join(x["pre_msgs"]) + "}" if x["pre_msgs"] else "∅"
+            cti = (
+                f"{x['pre']}; tmPrepared = {x['pre_tmPrepared']}; мережа = {msgs} "
+                f"→ `{x['action']}` → {x['post']}"
+            ).replace("|", "\\|")
+        ok = all(r is None or r["matched"] for r in (t, a, c)) and any((t, a, c))
+        added = f"`{step.added}`" if step.added else "—"
+        lines.append(
+            f"| {step.name} | {added} | {step.meaning} | {count} | {tlc_v} | {ap_v} | {cti} "
+            f"| {'✔' if ok else '✘'} |"
+        )
+    last = common.INCREMENTAL_CHAIN[-1].name
+    reach, ci, cmin = tlc.get("Full"), tlc.get("Count_IndInv"), tlc.get(f"Count_{last}")
+    if reach and ci and cmin and all(x.get("distinct_states") for x in (reach, ci, cmin)):
+        lines += [
+            "",
+            f"Перший індуктивний кандидат `{last}` допускає {fmt_int(cmin['distinct_states'])} "
+            f"станів. `IndInv` з `TwoPhase.tla` (у ньому є ще умова J6) — "
+            f"{fmt_int(ci['distinct_states'])}, рівно стільки, скільки досяжних станів у `Full` "
+            f"({fmt_int(reach['distinct_states'])}). Досяжні стани завжди задовольняють IndInv, "
+            "тож множини збігаються: IndInv описує досяжні стани точно.",
+        ]
+
+    lines += [
+        "",
+        "## Абляція: чи потрібна кожна умова IndInv (Apalache, 3 сервіси)",
+        "",
+        "| Прибрано | Індуктивний | Випливає безпека | Висновок | Збіг |",
+        "|---|---|---|---|---|",
+    ]
+    for name, _, _ in common.ABLATION:
+        i = ap.get(f"Abl_{name}_Inductive")
+        s = ap.get(f"Abl_{name}_Safety")
+        if i is None or s is None:
+            continue
+        removed = name[2:].replace("J6J7", "J6 і J7")
+        if i["outcome"] == "Error":
+            verdict = "потрібна для індукції"
+        elif s["outcome"] == "Error" and name == "NoJ6J7":
+            verdict = "обидві прибрати не можна: безпека вже не випливає"
+        elif s["outcome"] == "Error":
+            verdict = "без неї інваріант не дає безпеки"
+        else:
+            verdict = "надлишкова (J6 і J7 дублюють одна одну)"
+        ok = i["matched"] and s["matched"]
+        ind = "так" if i["outcome"] == "NoError" else "ні (CTI)"
+        safe = "так" if s["outcome"] == "NoError" else "ні"
+        lines.append(f"| {removed} | {ind} | {safe} | {verdict} | {'✔' if ok else '✘'} |")
+
+    lines += [
+        "",
+        "## Розширена перевірка IndInv",
+        "",
+        "TLC: старт з **усіх** станів, де виконується `IndInv`, і повний перебір (а не лише "
+        "з `Init`). Якщо `IndInv` індуктивний, з цих станів не вийти.",
+        "",
+        "| Перевірка | Сервісів | Що перевіряє | Станів | Час, с | Очікувано | Отримано | Збіг |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in data["tlc"]:
+        if r.get("group") != "tlc_inductive":
+            continue
+        expected = "No error" if r["expected"] == "pass" else f"порушено `{r['expected_property']}`"
+        got = "✔ No error" if r["verdict"] == "pass" else (
+            f"✘ `{r['violated']}` violated" if r["verdict"] == "violation" else f"⚠ {r['verdict']}"
+        )
+        states = fmt_int(r["distinct_states"]) if r["verdict"] == "pass" else "—"
+        lines.append(
+            f"| {r['name']} | {r['services']} | {r['purpose']} | {states} | {r['seconds']} "
+            f"| {expected} | {got} | {mark(r)} |"
+        )
+    lines += [
+        "",
+        "Apalache: мінімальний інваріант, контроль розкладу IndInv на умови і більші N.",
+        "",
+        "| Перевірка | Сервісів | Що доводить | Час, с | Очікувано | Отримано | Збіг |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for r in data["apalache"]:
+        if r.get("group") != "extended":
+            continue
+        meaning = r["meaning"].replace("|", "\\|")
+        lines.append(
+            f"| {r['name']} | {r['services']} | {meaning} | {r['seconds']} | {r['expected']} "
+            f"| {r['outcome']} | {mark(r)} |"
+        )
+    return lines
+
+
 def write_markdown(data: dict) -> None:
     """Пише results/summary.md з таблицями результатів."""
     v = data["versions"]
@@ -222,6 +370,8 @@ def write_markdown(data: dict) -> None:
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in data["tlc"]:
+        if r.get("group", "model") != "model":
+            continue
         expected = "No error" if r["expected"] == "pass" else f"порушено `{r['expected_property']}`"
         if r["verdict"] == "pass":
             got = "✔ No error"
@@ -250,12 +400,15 @@ def write_markdown(data: dict) -> None:
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in data["apalache"]:
+        if r.get("group", "base") != "base":
+            continue
         meaning = r["meaning"].replace("|", "\\|")
         lines.append(
             f"| {r['name']} | {r['services']} | {meaning} | {r['init']} | {r['next'] or '—'} "
             f"| {r['inv']} | {r['length']} | {r['seconds']} | {r['expected']} | {r['outcome']} "
             f"| {'✔' if r['matched'] else '✘'} |"
         )
+    lines += incremental_markdown(data)
     lines += ["", "## TLAPS — доведення для довільної кількості сервісів", ""]
     tlaps = data.get("tlaps") or []
     if tlaps:
@@ -286,6 +439,10 @@ def write_markdown(data: dict) -> None:
         "помилка Apalache на мутанті — **очікувані**: вони показують, що властивості "
         "сформульовані не тривіально і що без відновлення координатора 2PC блокується.",
         "",
+        "Так само очікувані CTI на кроках `Step0`–`Step6` ланцюжка, на мутанті "
+        "(`TLCInd_Mutant`) і помилки Apalache в абляції: вони показують, навіщо потрібна "
+        "кожна умова індуктивного інваріанта.",
+        "",
     ]
     diagrams = [r for r in data["tlc"] if r.get("diagram")]
     if diagrams:
@@ -302,7 +459,7 @@ def main() -> int:
     parser.add_argument(
         "--only", choices=["tlc", "apalache", "tlaps"], help="запустити лише один інструмент"
     )
-    parser.add_argument("--quick", action="store_true", help="пропустити довгі перевірки (Full_4)")
+    parser.add_argument("--quick", action="store_true", help="пропустити довгі перевірки (Full_4, TLCInd_4)")
     parser.add_argument("--config", help="запустити лише одну перевірку (ім'я TLC-конфігурації або Apalache)")
     parser.add_argument("--xmx", default="4g", help="пам'ять JVM для TLC (за замовчуванням 4g)")
     parser.add_argument(

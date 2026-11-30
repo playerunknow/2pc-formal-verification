@@ -11,6 +11,7 @@
     python scripts/run_one.py NoTMRecovery_Deadlock
     python scripts/run_one.py Mutant
     python scripts/run_one.py Mutant --save      # також оновити results/ і діаграму
+    python scripts/run_one.py Incr_Step0         # CTI для TypeOK /\\ Consistency
     python scripts/run_one.py --list             # список конфігурацій
 """
 
@@ -33,17 +34,33 @@ BIG_FAIL = r"""
 """
 
 
-def print_counterexample(log: str) -> None:
-    """Друкує контрприклад по кроках: дія, пояснення, компактний стан."""
+def print_counterexample(log: str, cti: bool = False) -> None:
+    """Друкує контрприклад по кроках: дія, пояснення, компактний стан.
+
+    cti=True - це контрприклад до індукції: перший стан не Init, а довільний
+    стан, де виконується кандидат в інваріанти.
+    """
     steps = common.parse_trace(log)
     if not steps:
         return
-    print("\nКонтрприклад (найкоротший шлях до порушення):\n")
+    if cti:
+        print("\nКонтрприклад до індукції (CTI): стан, де кандидат виконується,")
+        print("і один крок Next, після якого він порушений:\n")
+    else:
+        print("\nКонтрприклад (найкоротший шлях до порушення):\n")
     for step in steps:
         label = common.action_label(step)
-        print(f"  крок {step.number:<3} {label:<30} {common.describe_step(step)}")
+        text = common.describe_step(step)
+        if cti and step.action == "Initial predicate":
+            label, text = "стан кандидата", "довільний стан, де кандидат виконується (недосяжний)"
+        print(f"  крок {step.number:<3} {label:<30} {text}")
         if step.state:
             print(f"  {'':8} {common.compact_state(step.state)}")
+            if cti:
+                msgs = ", ".join(
+                    f"{t}:{r}" if r != "-" else t for t, r in common.parse_msgs(step.state.get("msgs", ""))
+                )
+                print(f"  {'':8} мережа = {{{msgs}}}   tmPrepared = {step.state.get('tmPrepared', '?')}")
     print()
 
 
@@ -66,7 +83,12 @@ def main() -> int:
 
     check = common.tlc_check_by_name(args.config)
     print(f"TLC: {check.name} — {check.purpose}")
-    print(f"Конфігурація: spec/configs/{check.name}.cfg   (сервісів: {check.services})")
+    if check.init is not None:
+        print(f"Модуль: spec/{check.module}   (сервісів: {check.services})")
+        print(f"Конфігурація генерується: INIT {check.init}  NEXT {check.next}"
+              + (f"  INVARIANT {check.invariant}" if check.invariant else ""))
+    else:
+        print(f"Конфігурація: spec/configs/{check.name}.cfg   (сервісів: {check.services})")
     print("Перевіряю...", flush=True)
 
     proc = common.run_tlc(check.name, xmx=args.xmx)
@@ -97,7 +119,7 @@ def main() -> int:
     print(f"  Час: {proc.seconds:.1f} с")
 
     if summary.verdict == "violation":
-        print_counterexample(log)
+        print_counterexample(log, cti=check.group != "model")
 
     expected_ok = summary.verdict == check.expected and (
         check.expected != "violation" or summary.violated == check.expected_property
@@ -113,7 +135,7 @@ def main() -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(log + "\n", encoding="utf-8")
         print(f"  Лог: {out.relative_to(common.ROOT)}")
-        if summary.verdict == "violation":
+        if summary.verdict == "violation" and check.group == "model":
             puml = trace_to_puml.trace_to_puml(log, f"Контрприклад TLC: {check.name}", summary.violated)
             dest = common.GENERATED_DIR / f"{check.name}.puml"
             dest.write_text(puml, encoding="utf-8")
