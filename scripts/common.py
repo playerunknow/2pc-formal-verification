@@ -108,6 +108,12 @@ class TlcCheck:
     purpose   - короткий опис українською;
     reference_distinct - еталонна кількість різних станів (лише для "pass":
                 якщо перебір повний, число не залежить від порядку обходу).
+    module    - модуль, який перевіряє TLC (у папці spec/);
+    group     - група для звіту: "model" (основні конфігурації),
+                "incremental" (ланцюжок кандидатів), "count" (підрахунок
+                станів кандидата), "tlc_inductive" (індуктивність у TLC);
+    init / next / invariant / rm / mutant - якщо init задано, конфігурацію
+                не читаємо з spec/configs/, а генеруємо (див. generated_cfg).
     """
 
     name: str
@@ -117,6 +123,13 @@ class TlcCheck:
     slow: bool
     purpose: str
     reference_distinct: int | None = None
+    module: str = "MCTwoPhase.tla"
+    group: str = "model"
+    init: str | None = None
+    next: str = "Next"
+    invariant: str | None = None
+    rm: tuple[str, ...] = ()
+    mutant: bool = False
 
 
 TLC_CHECKS: list[TlcCheck] = [
@@ -159,6 +172,122 @@ TLC_CHECKS: list[TlcCheck] = [
     ),
 ]
 
+# ---------------------------------------------------------------------------
+# Інкрементальна побудова індуктивного інваріанта (spec/IndInvIncremental.tla)
+# ---------------------------------------------------------------------------
+
+RM2 = ("payment", "order")
+RM3 = ("payment", "inventory", "order")
+RM4 = ("payment", "inventory", "order", "delivery")
+
+INCREMENTAL_MODULE = "IndInvIncremental.tla"
+
+
+@dataclass(frozen=True)
+class ChainStep:
+    """Крок ланцюжка: кандидат StepK = Step(K-1) /\\ added.
+
+    added   - умова, додана на цьому кроці (None для Step0);
+    meaning - що вона означає людською мовою;
+    count   - скільки станів (3 сервіси) задовольняють кандидат.
+    """
+
+    name: str
+    added: str | None
+    meaning: str
+    count: int
+
+
+# Порядок умов - той, у якому їх вимагали контрприклади до індукції (CTI),
+# знайдені TLC: CTI для StepK виключає умова, додана в Step(K+1).
+INCREMENTAL_CHAIN: list[ChainStep] = [
+    ChainStep("Step0", None, "старт: TypeOK /\\ Consistency (те, що хочемо довести)", 565248),
+    ChainStep("Step1", "J2_AbortMsg", "Abort у мережі ⇒ координатор вирішив abort", 376832),
+    ChainStep("Step2", "J8_RMCommitted", "сервіс committed ⇒ координатор вирішив commit", 260096),
+    ChainStep(
+        "Step3", "J7_CommitAllPrepared",
+        "рішення commit ⇒ усі сервіси prepared або committed", 182272,
+    ),
+    ChainStep("Step4", "J1_CommitMsg", "Commit у мережі ⇒ координатор вирішив commit", 99328),
+    ChainStep(
+        "Step5", "J5_VotedAbort",
+        "хто проголосував «так», відкочується лише за рішенням координатора", 83344,
+    ),
+    ChainStep("Step6", "J3_PreparedMsg", "голос «так» у мережі ⇒ сервіс уже проголосував", 53872),
+    ChainStep("Step7", "J4_TMPrepared", "голос зараховано ⇒ сервіс уже проголосував", 43168),
+]
+
+# Скільки станів задовольняє IndInv з TwoPhase.tla. Збігається з кількістю
+# досяжних станів у Full_2 / Full / Full_4: IndInv описує їх точно.
+INDINV_COUNT = {2: 1840, 3: 28832, 4: 477760}
+
+
+def _incremental_tlc_checks() -> list[TlcCheck]:
+    """TLC-перевірки ланцюжка, підрахунку станів і індуктивності IndInv."""
+    checks: list[TlcCheck] = []
+    last = INCREMENTAL_CHAIN[-1].name
+    for step in INCREMENTAL_CHAIN:
+        inductive = step.name == last
+        checks.append(
+            TlcCheck(
+                f"Incr_{step.name}", 3,
+                "pass" if inductive else "violation",
+                None if inductive else step.name,
+                False,
+                f"{step.name}: індуктивний?" + ("" if inductive else " (очікується CTI)"),
+                step.count if inductive else None,
+                module=INCREMENTAL_MODULE, group="incremental",
+                init=step.name, invariant=step.name, rm=RM3,
+            )
+        )
+    for name, count in [(s.name, s.count) for s in INCREMENTAL_CHAIN] + [("IndInv", INDINV_COUNT[3])]:
+        checks.append(
+            TlcCheck(
+                f"Count_{name}", 3, "pass", None, False,
+                f"скільки станів задовольняють {name}", count,
+                module=INCREMENTAL_MODULE, group="count",
+                init=name, next="Stutter", rm=RM3,
+            )
+        )
+    for n, rm in ((2, RM2), (3, RM3), (4, RM4)):
+        checks.append(
+            TlcCheck(
+                f"TLCInd_{n}", n, "pass", None, n == 4,
+                f"IndInv індуктивний: старт з усіх станів IndInv, {n} серв.",
+                INDINV_COUNT[n],
+                module=INCREMENTAL_MODULE, group="tlc_inductive",
+                init="IndInv", invariant="IndInv", rm=rm,
+            )
+        )
+    checks.append(
+        TlcCheck(
+            "TLCInd_Mutant", 3, "violation", "IndInv", False,
+            "мутант: IndInv НЕ індуктивний (очікується CTI)",
+            module=INCREMENTAL_MODULE, group="tlc_inductive",
+            init="IndInv", invariant="IndInv", rm=RM3, mutant=True,
+        )
+    )
+    return checks
+
+
+TLC_CHECKS += _incremental_tlc_checks()
+
+
+def generated_cfg(check: TlcCheck) -> str:
+    """Текст конфігурації TLC для перевірки з полем init."""
+    rm = ", ".join(f'"{r}"' for r in check.rm)
+    lines = [
+        "CONSTANTS",
+        f"    RM = {{{rm}}}",
+        f"    Mutant = {'TRUE' if check.mutant else 'FALSE'}",
+        f"INIT {check.init}",
+        f"NEXT {check.next}",
+    ]
+    if check.invariant:
+        lines.append(f"INVARIANT {check.invariant}")
+    lines.append("CHECK_DEADLOCK FALSE")
+    return "\n".join(lines) + "\n"
+
 
 @dataclass(frozen=True)
 class ApalacheCheck:
@@ -172,7 +301,9 @@ class ApalacheCheck:
     inv      - інваріант, що перевіряється;
     length   - довжина виконання (0 або 1);
     expected - "NoError" або "Error";
-    meaning  - що саме доводить перевірка.
+    meaning  - що саме доводить перевірка;
+    module   - модуль у папці spec/;
+    group    - група для звіту: "base", "incremental", "ablation", "extended".
     """
 
     name: str
@@ -184,6 +315,8 @@ class ApalacheCheck:
     length: int
     expected: str
     meaning: str
+    module: str = "TwoPhase.tla"
+    group: str = "base"
 
 
 def _apalache_checks() -> list[ApalacheCheck]:
@@ -218,6 +351,86 @@ def _apalache_checks() -> list[ApalacheCheck]:
             "IndInv", 1, "Error", "мутант: IndInv НЕ індуктивний (очікувано)",
         )
     )
+    checks += _incremental_apalache_checks()
+    return checks
+
+
+# Абляція: яку умову прибрано -> (індуктивний?, випливає безпека?)
+ABLATION: list[tuple[str, str, str]] = [
+    ("NoJ1", "Error", "NoError"),
+    ("NoJ2", "Error", "NoError"),
+    ("NoJ3", "Error", "NoError"),
+    ("NoJ4", "Error", "NoError"),
+    ("NoJ5", "Error", "NoError"),
+    ("NoJ6", "NoError", "NoError"),
+    ("NoJ7", "NoError", "NoError"),
+    ("NoJ8", "NoError", "Error"),
+    ("NoJ6J7", "NoError", "Error"),
+]
+
+
+def _incremental_apalache_checks() -> list[ApalacheCheck]:
+    """Ланцюжок, абляція і розширена перевірка в Apalache (IndInvIncremental.tla)."""
+    mod = INCREMENTAL_MODULE
+    checks: list[ApalacheCheck] = []
+    last = INCREMENTAL_CHAIN[-1].name
+    for step in INCREMENTAL_CHAIN:
+        ok = step.name == last
+        checks.append(
+            ApalacheCheck(
+                f"ApIncr_{step.name}", "ConstInit", 3, step.name, "Next", step.name, 1,
+                "NoError" if ok else "Error",
+                f"{step.name} /\\ Next => {step.name}'" + ("" if ok else " (очікується CTI)"),
+                module=mod, group="incremental",
+            )
+        )
+    checks.append(
+        ApalacheCheck(
+            "IndInvIsConjunction", "ConstInit", 3, "TypeOK", None, "IndInvIsConjunction", 0,
+            "NoError", "IndInv = TypeOK /\\ J1 /\\ ... /\\ J8", module=mod, group="extended",
+        )
+    )
+    for name, inductive, safety in ABLATION:
+        inv = f"IndInv{name}"
+        checks += [
+            ApalacheCheck(
+                f"Abl_{name}_Inductive", "ConstInit", 3, inv, "Next", inv, 1, inductive,
+                f"{inv} /\\ Next => {inv}'", module=mod, group="ablation",
+            ),
+            ApalacheCheck(
+                f"Abl_{name}_Safety", "ConstInit", 3, inv, None, "Safety", 0, safety,
+                f"{inv} => Safety", module=mod, group="ablation",
+            ),
+        ]
+    checks += [
+        ApalacheCheck(
+            "IndInvMin_InitImplies", "ConstInit", 3, "Init", None, "IndInvMin", 0, "NoError",
+            "Init => IndInvMin", module=mod, group="extended",
+        ),
+        ApalacheCheck(
+            "IndInvMin_Inductive", "ConstInit", 3, "IndInvMin", "Next", "IndInvMin", 1, "NoError",
+            "IndInvMin /\\ Next => IndInvMin'", module=mod, group="extended",
+        ),
+        ApalacheCheck(
+            "IndInvMin_Safety", "ConstInit", 3, "IndInvMin", None, "Safety", 0, "NoError",
+            "IndInvMin => Safety", module=mod, group="extended",
+        ),
+    ]
+    for cinit, n in (("ConstInit6", 6), ("ConstInit8", 8), ("ConstInit10", 10)):
+        checks += [
+            ApalacheCheck(
+                f"{cinit}_InitImpliesIndInv", cinit, n, "Init", None, "IndInv", 0, "NoError",
+                "Init => IndInv", module=mod, group="extended",
+            ),
+            ApalacheCheck(
+                f"{cinit}_Inductive", cinit, n, "IndInv", "Next", "IndInv", 1, "NoError",
+                "IndInv /\\ Next => IndInv'", module=mod, group="extended",
+            ),
+            ApalacheCheck(
+                f"{cinit}_IndInvImpliesSafety", cinit, n, "IndInv", None, "Safety", 0, "NoError",
+                "IndInv => Safety", module=mod, group="extended",
+            ),
+        ]
     return checks
 
 
@@ -306,10 +519,19 @@ def run_tlc(config: str, xmx: str = "4g", timeout: int = CHECK_TIMEOUT) -> ProcR
     Запуск іде з папки spec/, щоб TLC знайшов модулі TwoPhase і
     MCTwoPhase. Службові файли TLC (states/, *_TTrace_*.tla) пишуться у
     тимчасову папку через -metadir, щоб не смітити в репозиторії.
+    Для перевірок із полем init конфігурація генерується в ту саму
+    тимчасову папку (generated_cfg).
     """
     if not TLC_JAR.exists():
         die("tools/tla2tools.jar не знайдено. Спершу: python scripts/setup_tools.py")
+    check = next((c for c in TLC_CHECKS if c.name == config), None)
+    module = check.module if check else "MCTwoPhase.tla"
     with tempfile.TemporaryDirectory(prefix="tlc-meta-") as meta:
+        cfg_path = f"configs/{config}.cfg"
+        if check is not None and check.init is not None:
+            cfg_file = Path(meta) / f"{config}.cfg"
+            cfg_file.write_text(generated_cfg(check), encoding="utf-8")
+            cfg_path = str(cfg_file)
         cmd = [
             java_cmd(),
             "-XX:+UseParallelGC",
@@ -329,8 +551,8 @@ def run_tlc(config: str, xmx: str = "4g", timeout: int = CHECK_TIMEOUT) -> ProcR
             meta,
             "-noGenerateSpecTE",
             "-config",
-            f"configs/{config}.cfg",
-            "MCTwoPhase.tla",
+            cfg_path,
+            module,
         ]
         return run_process(cmd, cwd=SPEC_DIR, timeout=timeout)
 
@@ -424,7 +646,7 @@ def run_apalache(check: ApalacheCheck, timeout: int = CHECK_TIMEOUT) -> ProcResu
         ]
         if check.next:
             cmd.append(f"--next={check.next}")
-        cmd += [f"--inv={check.inv}", f"--length={check.length}", "TwoPhase.tla"]
+        cmd += [f"--inv={check.inv}", f"--length={check.length}", check.module]
         return run_process(cmd, cwd=SPEC_DIR, timeout=timeout)
 
 
@@ -685,8 +907,31 @@ def compact_state(state: dict[str, str]) -> str:
 
 
 def configs_text(name: str) -> str:
-    """Повертає текст конфігурації spec/configs/<name>.cfg."""
+    """Повертає текст конфігурації spec/configs/<name>.cfg (або згенерованої)."""
+    check = next((c for c in TLC_CHECKS if c.name == name), None)
+    if check is not None and check.init is not None:
+        return generated_cfg(check)
     return (CONFIG_DIR / f"{name}.cfg").read_text(encoding="utf-8")
+
+
+def cti_brief(log: str) -> dict | None:
+    """Коротко про контрприклад до індукції (CTI) з логу TLC.
+
+    CTI - це два стани: довільний стан, де кандидат виконується (State 1),
+    і стан після одного кроку Next, де він порушений (State 2).
+    """
+    steps = [s for s in parse_trace(log) if not s.special]
+    if len(steps) < 2:
+        return None
+    pre, post = steps[0], steps[1]
+    return {
+        "pre": compact_state(pre.state),
+        "pre_tmPrepared": pre.state.get("tmPrepared", "").strip(),
+        "pre_msgs": [f"{t}:{r}" if r != "-" else t for t, r in parse_msgs(pre.state.get("msgs", ""))],
+        "action": action_label(post),
+        "action_text": describe_step(post),
+        "post": compact_state(post.state),
+    }
 
 
 def tlc_check_by_name(name: str) -> TlcCheck:

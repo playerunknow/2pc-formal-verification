@@ -1,0 +1,75 @@
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Usage statistics is OFF. We care about your privacy.
+# If you want to help our project, consider enabling statistics with config --enable-stats=true.
+
+Output directory: /tmp/apalache-out-111rqs3m/IndInvIncremental.tla/2026-11-30T20-03-19_5437698878116393086
+# APALACHE version: 0.50.3 | build: be35470                       I@20:03:19.469
+Tuning: search.outputTraces=false                                 I@20:03:19.502
+PASS #0: SanyParser                                               I@20:03:19.676
+Parsing file /home/claude/2pc-formal-verification/spec/IndInvIncremental.tla
+Parsing file /home/claude/2pc-formal-verification/spec/TwoPhase.tla
+Parsing file /tmp/FiniteSets.tla
+Parsing file /tmp/Naturals.tla
+Parsing file /tmp/__rewire_sequences_in_apalache.tla
+Parsing file /tmp/__apalache_folds.tla
+PASS #1: TypeCheckerSnowcat                                       I@20:03:20.154
+ > Running Snowcat .::.                                           I@20:03:20.154
+ > Your types are purrfect!                                       I@20:03:20.724
+ > All expressions are typed                                      I@20:03:20.728
+PASS #2: ConfigurationPass                                        I@20:03:20.730
+  > Set the initialization predicate to IndInvNoJ8                I@20:03:20.733
+  > Set the transition predicate to Next                          I@20:03:20.734
+  > Set the constant initialization predicate to ConstInit        I@20:03:20.735
+  > Set an invariant to Safety                                    I@20:03:20.735
+PASS #3: DesugarerPass                                            I@20:03:20.743
+  > Desugaring...                                                 I@20:03:20.743
+PASS #4: InlinePass                                               I@20:03:20.884
+Leaving only relevant operators: ConstInit, ConstInitPrimed, IndInvNoJ8, IndInvNoJ8Primed, Next, Safety I@20:03:20.885
+PASS #5: TemporalPass                                             I@20:03:20.999
+  > Rewriting temporal operators...                               I@20:03:20.999
+  > No temporal property specified, nothing to encode             I@20:03:20.999
+PASS #6: InlinePass                                               I@20:03:20.999
+Leaving only relevant operators: ConstInit, ConstInitPrimed, IndInvNoJ8, IndInvNoJ8Primed, Next, Safety I@20:03:21.000
+PASS #7: PrimingPass                                              I@20:03:21.010
+  > Introducing ConstInitPrimed for ConstInit'                    I@20:03:21.012
+  > Introducing IndInvNoJ8Primed for IndInvNoJ8'                  I@20:03:21.015
+PASS #8: VCGen                                                    I@20:03:21.016
+  > Producing verification conditions from the invariant Safety   I@20:03:21.017
+  > VCGen produced 4 verification condition(s)                    I@20:03:21.021
+PASS #9: PreprocessingPass                                        I@20:03:21.022
+  > Before preprocessing: unique renaming                         I@20:03:21.022
+ > Applying standard transformations:                             I@20:03:21.026
+  > PrimePropagation                                              I@20:03:21.027
+  > Desugarer                                                     I@20:03:21.028
+  > UniqueRenamer                                                 I@20:03:21.031
+  > Normalizer                                                    I@20:03:21.035
+  > Keramelizer                                                   I@20:03:21.038
+  > After preprocessing: UniqueRenamer                            I@20:03:21.048
+PASS #10: TransitionFinderPass                                    I@20:03:21.055
+  > Found 1 initializing transitions                              I@20:03:21.076
+  > Found 16 transitions                                          I@20:03:21.092
+  > Found constant initializer ConstInit                          I@20:03:21.094
+  > Applying unique renaming                                      I@20:03:21.095
+PASS #11: OptimizationPass                                        I@20:03:21.104
+ > Applying optimizations:                                        I@20:03:21.110
+  > ConstSimplifier                                               I@20:03:21.111
+  > ExprOptimizer                                                 I@20:03:21.118
+  > SetMembershipSimplifier                                       I@20:03:21.123
+  > ConstSimplifier                                               I@20:03:21.127
+PASS #12: AnalysisPass                                            I@20:03:21.137
+ > Marking skolemizable existentials and sets to be expanded...   I@20:03:21.141
+  > Skolemization                                                 I@20:03:21.143
+  > Expansion                                                     I@20:03:21.145
+  > Remove unused let-in defs                                     I@20:03:21.161
+ > Running analyzers...                                           I@20:03:21.163
+  > Introduced expression grades                                  I@20:03:21.174
+PASS #13: BoundedChecker                                          I@20:03:21.174
+State 0: Checking 4 state invariants                              I@20:03:21.566
+Check the trace in: /tmp/apalache-out-111rqs3m/IndInvIncremental.tla/2026-11-30T20-03-19_5437698878116393086/violation1.tla, /tmp/apalache-out-111rqs3m/IndInvIncremental.tla/2026-11-30T20-03-19_5437698878116393086/MCviolation1.out, /tmp/apalache-out-111rqs3m/IndInvIncremental.tla/2026-11-30T20-03-19_5437698878116393086/violation1.json, /tmp/apalache-out-111rqs3m/IndInvIncremental.tla/2026-11-30T20-03-19_5437698878116393086/violation1.itf.json I@20:03:21.764
+State 0: state invariant 0 violated.                              I@20:03:21.764
+Found 1 error(s)                                                  I@20:03:21.771
+The outcome is: Error                                             I@20:03:21.774
+Checker has found an error                                        I@20:03:21.781
+It took me 0 days  0 hours  0 min  2 sec                          I@20:03:21.781
+Total time: 2.309 sec                                             I@20:03:21.781
+EXITCODE: ERROR (12)

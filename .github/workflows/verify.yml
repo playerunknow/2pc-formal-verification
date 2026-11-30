@@ -35,7 +35,7 @@ jobs:
       - name: Setup tools
         run: python scripts/setup_tools.py --tlaps
 
-      - name: Run verification (TLC + Apalache + TLAPS, без Full_4)
+      - name: Run verification (TLC + Apalache + TLAPS, без Full_4 і TLCInd_4)
         run: python scripts/run_all.py --quick
 
       - name: Render diagrams

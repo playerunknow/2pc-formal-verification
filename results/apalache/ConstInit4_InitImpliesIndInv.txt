@@ -1,85 +1,86 @@
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
 # Usage statistics is OFF. We care about your privacy.
 # If you want to help our project, consider enabling statistics with config --enable-stats=true.
 
-Output directory: /tmp/apalache-out-kfnr4ase/TwoPhase.tla/2026-11-07T22-32-53_3807912479155511207
-# APALACHE version: 0.50.3 | build: be35470                       I@22:32:53.600
-Tuning: search.outputTraces=false                                 I@22:32:53.623
-PASS #0: SanyParser                                               I@22:32:53.817
-Parsing file /home/user/2pc-formal-verification/spec/TwoPhase.tla
+Output directory: /tmp/apalache-out-9iutkqql/TwoPhase.tla/2026-11-30T20-01-33_8634338826452913949
+# APALACHE version: 0.50.3 | build: be35470                       I@20:01:33.457
+Tuning: search.outputTraces=false                                 I@20:01:33.489
+PASS #0: SanyParser                                               I@20:01:33.696
+Parsing file /home/claude/2pc-formal-verification/spec/TwoPhase.tla
 Parsing file /tmp/FiniteSets.tla
 Parsing file /tmp/Naturals.tla
 Parsing file /tmp/__rewire_sequences_in_apalache.tla
 Parsing file /tmp/__apalache_folds.tla
-PASS #1: TypeCheckerSnowcat                                       I@22:32:54.143
- > Running Snowcat .::.                                           I@22:32:54.143
- > Your types are purrfect!                                       I@22:32:54.648
- > All expressions are typed                                      I@22:32:54.649
-PASS #2: ConfigurationPass                                        I@22:32:54.649
-  > Set the initialization predicate to Init                      I@22:32:54.653
-  > Set the transition predicate to Next                          I@22:32:54.654
-  > Set the constant initialization predicate to ConstInit4       I@22:32:54.654
-  > Set an invariant to IndInv                                    I@22:32:54.654
-PASS #3: DesugarerPass                                            I@22:32:54.659
-  > Desugaring...                                                 I@22:32:54.659
-PASS #4: InlinePass                                               I@22:32:54.856
-Leaving only relevant operators: ConstInit4, ConstInit4Primed, IndInv, Init, InitPrimed, Next I@22:32:54.857
-PASS #5: TemporalPass                                             I@22:32:54.921
-  > Rewriting temporal operators...                               I@22:32:54.921
-  > No temporal property specified, nothing to encode             I@22:32:54.921
-PASS #6: InlinePass                                               I@22:32:54.921
-Leaving only relevant operators: ConstInit4, ConstInit4Primed, IndInv, Init, InitPrimed, Next I@22:32:54.921
-PASS #7: PrimingPass                                              I@22:32:54.927
-  > Introducing ConstInit4Primed for ConstInit4'                  I@22:32:54.929
-  > Introducing InitPrimed for Init'                              I@22:32:54.933
-PASS #8: VCGen                                                    I@22:32:54.933
-  > Producing verification conditions from the invariant IndInv   I@22:32:54.934
-  > VCGen produced 14 verification condition(s)                   I@22:32:54.938
-PASS #9: PreprocessingPass                                        I@22:32:54.940
-  > Before preprocessing: unique renaming                         I@22:32:54.940
- > Applying standard transformations:                             I@22:32:54.944
-  > PrimePropagation                                              I@22:32:54.945
-  > Desugarer                                                     I@22:32:54.947
-  > UniqueRenamer                                                 I@22:32:54.950
-  > Normalizer                                                    I@22:32:54.954
-  > Keramelizer                                                   I@22:32:54.960
-  > After preprocessing: UniqueRenamer                            I@22:32:54.976
-PASS #10: TransitionFinderPass                                    I@22:32:54.984
-  > Found 1 initializing transitions                              I@22:32:55.008
-  > Found 16 transitions                                          I@22:32:55.025
-  > Found constant initializer ConstInit4                         I@22:32:55.026
-  > Applying unique renaming                                      I@22:32:55.028
-PASS #11: OptimizationPass                                        I@22:32:55.040
- > Applying optimizations:                                        I@22:32:55.045
-  > ConstSimplifier                                               I@22:32:55.046
-  > ExprOptimizer                                                 I@22:32:55.055
-  > SetMembershipSimplifier                                       I@22:32:55.059
-  > ConstSimplifier                                               I@22:32:55.061
-PASS #12: AnalysisPass                                            I@22:32:55.068
- > Marking skolemizable existentials and sets to be expanded...   I@22:32:55.070
-  > Skolemization                                                 I@22:32:55.071
-  > Expansion                                                     I@22:32:55.072
-  > Remove unused let-in defs                                     I@22:32:55.075
- > Running analyzers...                                           I@22:32:55.079
-  > Introduced expression grades                                  I@22:32:55.084
-PASS #13: BoundedChecker                                          I@22:32:55.084
-State 0: Checking 14 state invariants                             I@22:32:55.442
-State 0: state invariant 0 holds.                                 I@22:32:55.486
-State 0: state invariant 1 holds.                                 I@22:32:55.490
-State 0: state invariant 2 holds.                                 I@22:32:55.502
-State 0: state invariant 3 holds.                                 I@22:32:55.504
-State 0: state invariant 4 holds.                                 I@22:32:55.512
-State 0: state invariant 5 holds.                                 I@22:32:55.519
-State 0: state invariant 6 holds.                                 I@22:32:55.519
-State 0: state invariant 7 holds.                                 I@22:32:55.520
-State 0: state invariant 8 holds.                                 I@22:32:55.520
-State 0: state invariant 9 holds.                                 I@22:32:55.527
-State 0: state invariant 10 holds.                                I@22:32:55.529
-State 0: state invariant 11 holds.                                I@22:32:55.531
-State 0: state invariant 12 holds.                                I@22:32:55.537
-State 0: state invariant 13 holds.                                I@22:32:55.546
-Step 0: picking a transition out of 1 transition(s)               I@22:32:55.547
-The outcome is: NoError                                           I@22:32:55.551
-Checker reports no error up to computation length 0               I@22:32:55.551
-It took me 0 days  0 hours  0 min  1 sec                          I@22:32:55.551
-Total time: 1.948 sec                                             I@22:32:55.551
+PASS #1: TypeCheckerSnowcat                                       I@20:01:34.107
+ > Running Snowcat .::.                                           I@20:01:34.107
+ > Your types are purrfect!                                       I@20:01:34.628
+ > All expressions are typed                                      I@20:01:34.630
+PASS #2: ConfigurationPass                                        I@20:01:34.632
+  > Set the initialization predicate to Init                      I@20:01:34.638
+  > Set the transition predicate to Next                          I@20:01:34.639
+  > Set the constant initialization predicate to ConstInit4       I@20:01:34.639
+  > Set an invariant to IndInv                                    I@20:01:34.639
+PASS #3: DesugarerPass                                            I@20:01:34.645
+  > Desugaring...                                                 I@20:01:34.646
+PASS #4: InlinePass                                               I@20:01:34.833
+Leaving only relevant operators: ConstInit4, ConstInit4Primed, IndInv, Init, InitPrimed, Next I@20:01:34.834
+PASS #5: TemporalPass                                             I@20:01:34.939
+  > Rewriting temporal operators...                               I@20:01:34.939
+  > No temporal property specified, nothing to encode             I@20:01:34.939
+PASS #6: InlinePass                                               I@20:01:34.940
+Leaving only relevant operators: ConstInit4, ConstInit4Primed, IndInv, Init, InitPrimed, Next I@20:01:34.940
+PASS #7: PrimingPass                                              I@20:01:34.954
+  > Introducing ConstInit4Primed for ConstInit4'                  I@20:01:34.955
+  > Introducing InitPrimed for Init'                              I@20:01:34.968
+PASS #8: VCGen                                                    I@20:01:34.969
+  > Producing verification conditions from the invariant IndInv   I@20:01:34.969
+  > VCGen produced 14 verification condition(s)                   I@20:01:34.974
+PASS #9: PreprocessingPass                                        I@20:01:34.980
+  > Before preprocessing: unique renaming                         I@20:01:34.980
+ > Applying standard transformations:                             I@20:01:34.986
+  > PrimePropagation                                              I@20:01:34.986
+  > Desugarer                                                     I@20:01:34.991
+  > UniqueRenamer                                                 I@20:01:34.997
+  > Normalizer                                                    I@20:01:35.006
+  > Keramelizer                                                   I@20:01:35.017
+  > After preprocessing: UniqueRenamer                            I@20:01:35.028
+PASS #10: TransitionFinderPass                                    I@20:01:35.034
+  > Found 1 initializing transitions                              I@20:01:35.048
+  > Found 16 transitions                                          I@20:01:35.057
+  > Found constant initializer ConstInit4                         I@20:01:35.058
+  > Applying unique renaming                                      I@20:01:35.059
+PASS #11: OptimizationPass                                        I@20:01:35.071
+ > Applying optimizations:                                        I@20:01:35.078
+  > ConstSimplifier                                               I@20:01:35.078
+  > ExprOptimizer                                                 I@20:01:35.087
+  > SetMembershipSimplifier                                       I@20:01:35.094
+  > ConstSimplifier                                               I@20:01:35.095
+PASS #12: AnalysisPass                                            I@20:01:35.104
+ > Marking skolemizable existentials and sets to be expanded...   I@20:01:35.110
+  > Skolemization                                                 I@20:01:35.113
+  > Expansion                                                     I@20:01:35.114
+  > Remove unused let-in defs                                     I@20:01:35.120
+ > Running analyzers...                                           I@20:01:35.123
+  > Introduced expression grades                                  I@20:01:35.131
+PASS #13: BoundedChecker                                          I@20:01:35.133
+State 0: Checking 14 state invariants                             I@20:01:35.412
+State 0: state invariant 0 holds.                                 I@20:01:35.452
+State 0: state invariant 1 holds.                                 I@20:01:35.464
+State 0: state invariant 2 holds.                                 I@20:01:35.489
+State 0: state invariant 3 holds.                                 I@20:01:35.492
+State 0: state invariant 4 holds.                                 I@20:01:35.500
+State 0: state invariant 5 holds.                                 I@20:01:35.511
+State 0: state invariant 6 holds.                                 I@20:01:35.511
+State 0: state invariant 7 holds.                                 I@20:01:35.512
+State 0: state invariant 8 holds.                                 I@20:01:35.512
+State 0: state invariant 9 holds.                                 I@20:01:35.523
+State 0: state invariant 10 holds.                                I@20:01:35.524
+State 0: state invariant 11 holds.                                I@20:01:35.529
+State 0: state invariant 12 holds.                                I@20:01:35.535
+State 0: state invariant 13 holds.                                I@20:01:35.546
+Step 0: picking a transition out of 1 transition(s)               I@20:01:35.546
+The outcome is: NoError                                           I@20:01:35.550
+Checker reports no error up to computation length 0               I@20:01:35.551
+It took me 0 days  0 hours  0 min  2 sec                          I@20:01:35.551
+Total time: 2.91 sec                                              I@20:01:35.551
 EXITCODE: OK

@@ -1,0 +1,77 @@
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Usage statistics is OFF. We care about your privacy.
+# If you want to help our project, consider enabling statistics with config --enable-stats=true.
+
+Output directory: /tmp/apalache-out-c8lsut7_/IndInvIncremental.tla/2026-11-30T20-03-54_11716539967556467606
+# APALACHE version: 0.50.3 | build: be35470                       I@20:03:54.714
+Tuning: search.outputTraces=false                                 I@20:03:54.735
+PASS #0: SanyParser                                               I@20:03:54.870
+Parsing file /home/claude/2pc-formal-verification/spec/IndInvIncremental.tla
+Parsing file /home/claude/2pc-formal-verification/spec/TwoPhase.tla
+Parsing file /tmp/FiniteSets.tla
+Parsing file /tmp/Naturals.tla
+Parsing file /tmp/__rewire_sequences_in_apalache.tla
+Parsing file /tmp/__apalache_folds.tla
+PASS #1: TypeCheckerSnowcat                                       I@20:03:55.348
+ > Running Snowcat .::.                                           I@20:03:55.348
+ > Your types are purrfect!                                       I@20:03:55.849
+ > All expressions are typed                                      I@20:03:55.849
+PASS #2: ConfigurationPass                                        I@20:03:55.850
+  > Set the initialization predicate to IndInv                    I@20:03:55.853
+  > Set the transition predicate to Next                          I@20:03:55.854
+  > Set the constant initialization predicate to ConstInit8       I@20:03:55.854
+  > Set an invariant to Safety                                    I@20:03:55.855
+PASS #3: DesugarerPass                                            I@20:03:55.860
+  > Desugaring...                                                 I@20:03:55.863
+PASS #4: InlinePass                                               I@20:03:56.019
+Leaving only relevant operators: ConstInit8, ConstInit8Primed, IndInv, IndInvPrimed, Next, Safety I@20:03:56.020
+PASS #5: TemporalPass                                             I@20:03:56.117
+  > Rewriting temporal operators...                               I@20:03:56.118
+  > No temporal property specified, nothing to encode             I@20:03:56.118
+PASS #6: InlinePass                                               I@20:03:56.118
+Leaving only relevant operators: ConstInit8, ConstInit8Primed, IndInv, IndInvPrimed, Next, Safety I@20:03:56.118
+PASS #7: PrimingPass                                              I@20:03:56.130
+  > Introducing ConstInit8Primed for ConstInit8'                  I@20:03:56.132
+  > Introducing IndInvPrimed for IndInv'                          I@20:03:56.136
+PASS #8: VCGen                                                    I@20:03:56.137
+  > Producing verification conditions from the invariant Safety   I@20:03:56.137
+  > VCGen produced 4 verification condition(s)                    I@20:03:56.141
+PASS #9: PreprocessingPass                                        I@20:03:56.142
+  > Before preprocessing: unique renaming                         I@20:03:56.142
+ > Applying standard transformations:                             I@20:03:56.146
+  > PrimePropagation                                              I@20:03:56.146
+  > Desugarer                                                     I@20:03:56.149
+  > UniqueRenamer                                                 I@20:03:56.152
+  > Normalizer                                                    I@20:03:56.157
+  > Keramelizer                                                   I@20:03:56.161
+  > After preprocessing: UniqueRenamer                            I@20:03:56.188
+PASS #10: TransitionFinderPass                                    I@20:03:56.203
+  > Found 1 initializing transitions                              I@20:03:56.223
+  > Found 16 transitions                                          I@20:03:56.233
+  > Found constant initializer ConstInit8                         I@20:03:56.233
+  > Applying unique renaming                                      I@20:03:56.234
+PASS #11: OptimizationPass                                        I@20:03:56.238
+ > Applying optimizations:                                        I@20:03:56.241
+  > ConstSimplifier                                               I@20:03:56.241
+  > ExprOptimizer                                                 I@20:03:56.246
+  > SetMembershipSimplifier                                       I@20:03:56.249
+  > ConstSimplifier                                               I@20:03:56.250
+PASS #12: AnalysisPass                                            I@20:03:56.259
+ > Marking skolemizable existentials and sets to be expanded...   I@20:03:56.260
+  > Skolemization                                                 I@20:03:56.260
+  > Expansion                                                     I@20:03:56.261
+  > Remove unused let-in defs                                     I@20:03:56.263
+ > Running analyzers...                                           I@20:03:56.266
+  > Introduced expression grades                                  I@20:03:56.269
+PASS #13: BoundedChecker                                          I@20:03:56.269
+State 0: Checking 4 state invariants                              I@20:03:56.883
+State 0: state invariant 0 holds.                                 I@20:03:56.895
+State 0: state invariant 1 holds.                                 I@20:03:56.908
+State 0: state invariant 2 holds.                                 I@20:03:56.913
+State 0: state invariant 3 holds.                                 I@20:03:56.917
+Step 0: picking a transition out of 1 transition(s)               I@20:03:56.918
+The outcome is: NoError                                           I@20:03:56.923
+Checker reports no error up to computation length 0               I@20:03:56.925
+It took me 0 days  0 hours  0 min  2 sec                          I@20:03:56.926
+Total time: 2.209 sec                                             I@20:03:56.926
+EXITCODE: OK

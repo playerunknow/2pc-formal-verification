@@ -12,7 +12,7 @@ setup-tlaps:    ## те саме + TLAPS (лише Linux x86_64)
 verify:         ## усі перевірки (TLC + Apalache [+ TLAPS]) -> results/
 	$(PYTHON) scripts/run_all.py
 
-quick:          ## усе, крім довгої Full_4
+quick:          ## усе, крім довгих Full_4 і TLCInd_4
 	$(PYTHON) scripts/run_all.py --quick
 
 demo:           ## три демо-запуски
